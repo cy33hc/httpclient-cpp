@@ -6,6 +6,12 @@
 
 #include "HTTPClient.h"
 
+/* A transfer that receives less than 1 byte/s during that many seconds is
+ * considered dead and aborted. This is what makes a download fail (instead of
+ * blocking forever) when the server disappears without closing the connection:
+ * no FIN/RST is sent, so recv() would never return. */
+#define DEFAULT_STALL_TIMEOUT   30
+
 // Static members initialization
 std::string CHTTPClient::s_strCertificationAuthorityFile;
 
@@ -21,6 +27,7 @@ std::string CHTTPClient::s_strCurlTraceLogDirectory;
  */
 CHTTPClient::CHTTPClient(LogFnCallback Logger) : m_oLog(Logger),
                                                  m_iCurlTimeout(0),
+                                                 m_iCurlStallTimeout(DEFAULT_STALL_TIMEOUT),
                                                  m_bHTTPS(false),
                                                  m_bNoSignal(false),
                                                  m_lbufferSize(16384L),
@@ -256,6 +263,12 @@ const CURLcode CHTTPClient::Perform()
       curl_easy_setopt(m_pCurlSession, CURLOPT_NOSIGNAL, 1);
    }
 
+   if (m_iCurlStallTimeout > 0)
+   {
+      curl_easy_setopt(m_pCurlSession, CURLOPT_LOW_SPEED_LIMIT, 1L);
+      curl_easy_setopt(m_pCurlSession, CURLOPT_LOW_SPEED_TIME, (long)m_iCurlStallTimeout);
+   }
+
    if (!m_strProxy.empty())
    {
       curl_easy_setopt(m_pCurlSession, CURLOPT_PROXY, m_strProxy.c_str());
@@ -393,9 +406,17 @@ const bool CHTTPClient::GetText(const std::string &strURL,
 /**
  * @brief Downloads a remote file to a local file.
  *
+ * The file is written directly to @p strLocalFile. A fresh download truncates
+ * it and is removed if the transfer fails, so a failed download doesn't leave a
+ * partial file behind. A resumed download (@p offset > 0) appends to the
+ * existing file, which is kept as-is on failure so that the data downloaded by
+ * previous attempts is not lost. If the destination must never be truncated,
+ * download to a temporary name and rename it once the call succeeded.
+ *
  * @param [in] strLocalFile Complete path of the local file to download in UTF-8 format.
  * @param [in] strURL URI of the remote location (with the file name) encoded in UTF-8 format.
  * @param [out] lHTTPStatusCode HTTP Status code of the response.
+ * @param [in] offset Amount of data already present in strLocalFile (resume).
  *
  * @retval true   Successfully downloaded the file.
  * @retval false  The file couldn't be downloaded. Check the log messages for more information.
@@ -405,6 +426,8 @@ const bool CHTTPClient::DownloadFile(const std::string &strLocalFile,
                                      long &lHTTPStatusCode,
                                      uint64_t offset)
 {
+   lHTTPStatusCode = 0;
+
    if (strURL.empty() || strLocalFile.empty())
       return false;
 
@@ -434,36 +457,41 @@ const bool CHTTPClient::DownloadFile(const std::string &strLocalFile,
          std::ofstream::out | std::ofstream::binary | std::ofstream::trunc);
    }
 
-   if (ofsOutput)
+   if (!ofsOutput)
    {
-      curl_easy_setopt(m_pCurlSession, CURLOPT_HTTPGET, 1L);
-      curl_easy_setopt(m_pCurlSession, CURLOPT_WRITEFUNCTION, WriteToFileCallback);
-      curl_easy_setopt(m_pCurlSession, CURLOPT_WRITEDATA, &ofsOutput);
-      if (offset > 0)
-         AddHeader(std::string("Range: bytes=") + std::to_string(offset) + "-");
+      /* Do not report a success when nothing could be written locally. */
+      if (m_eSettingsFlags & ENABLE_LOG)
+         m_oLog(StringFormat(LOG_ERROR_DOWNLOAD_FILE_FORMAT, strLocalFile.c_str()));
 
-      CURLcode res = Perform();
+      return false;
+   }
 
-      ofsOutput.close();
-      curl_easy_getinfo(m_pCurlSession, CURLINFO_RESPONSE_CODE, &lHTTPStatusCode);
+   curl_easy_setopt(m_pCurlSession, CURLOPT_HTTPGET, 1L);
+   curl_easy_setopt(m_pCurlSession, CURLOPT_WRITEFUNCTION, WriteToFileCallback);
+   curl_easy_setopt(m_pCurlSession, CURLOPT_WRITEDATA, &ofsOutput);
+   curl_easy_setopt(m_pCurlSession, CURLOPT_FAILONERROR, 1L);
+   if (offset > 0)
+      AddHeader(std::string("Range: bytes=") + std::to_string(offset) + "-");
 
-      /* Delete downloaded file if status code != 200 as server's response body may
-      contain error 404 */
-      if (lHTTPStatusCode < 200 || lHTTPStatusCode > 299)
+   const CURLcode res = Perform();
+
+   ofsOutput.close();
+   curl_easy_getinfo(m_pCurlSession, CURLINFO_RESPONSE_CODE, &lHTTPStatusCode);
+
+   /* Status 0 means the server never answered: that is a failure too. A 3xx
+    * that couldn't be followed is not a successful download either. */
+   const bool bHTTPError = (lHTTPStatusCode < 200 || lHTTPStatusCode > 299);
+
+   if (res != CURLE_OK || bHTTPError)
+   {
+      /* Discard a fresh download: the file only holds a partial body. Keep a
+       * resumed one so the caller can retry from its previous offset. */
+      if (offset == 0)
          remove(strLocalFile.c_str());
 
-      if (res != CURLE_OK)
-      {
-         if (m_eSettingsFlags & ENABLE_LOG)
-            m_oLog(StringFormat(LOG_ERROR_CURL_DOWNLOAD_FAILURE_FORMAT, strLocalFile.c_str(),
-                                strURL.c_str(), res, curl_easy_strerror(res), lHTTPStatusCode));
-
-         return false;
-      }
-   }
-   else if (m_eSettingsFlags & ENABLE_LOG)
-   {
-      m_oLog(StringFormat(LOG_ERROR_DOWNLOAD_FILE_FORMAT, strLocalFile.c_str()));
+      if (m_eSettingsFlags & ENABLE_LOG)
+         m_oLog(StringFormat(LOG_ERROR_CURL_DOWNLOAD_FAILURE_FORMAT, strLocalFile.c_str(),
+                             strURL.c_str(), res, curl_easy_strerror(res), lHTTPStatusCode));
 
       return false;
    }

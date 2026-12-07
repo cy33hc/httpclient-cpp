@@ -58,6 +58,21 @@ HTTPClient.DownloadFile("test.pem", "https://curl.haxx.se/ca/cacert.pem", lHTTPS
 /* lResultHTTPCode should be equal to 200 if the request is successfully processed */
 ```
 
+If the server stops sending data during a transfer (for example it went down without
+closing the connection, so no error is received), the request is aborted after 30
+seconds without progress and the method returns false. Change that delay, or disable
+the detection, with `SetStallTimeout` (0 disables it). This is not a global timeout:
+downloads that keep progressing are not affected.
+
+```cpp
+HTTPClient.SetStallTimeout(10); // abort after 10s without any progress
+```
+
+`DownloadFile` returns false on a transport failure or on an HTTP error status, and
+never stores an error page. A fresh download that fails is removed; when resuming
+(`offset > 0`), the data already downloaded is kept so the next attempt can continue
+from there.
+
 To upload a file via a POST Form :
 
 ```cpp

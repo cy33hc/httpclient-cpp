@@ -122,6 +122,10 @@ public:
    /*inline*/ void SetSocketOptFnCallback(const SocketOptFnCallback& fnCallback);
    /*inline*/ void SetProxy(const std::string& strProxy);
    inline void SetTimeout(const int& iTimeout) { m_iCurlTimeout = iTimeout; }
+   /* Aborts a transfer that receives (almost) no data for that many seconds,
+   * e.g. when the server disappears without closing the connection.
+   * 0 disables the detection. */
+   inline void SetStallTimeout(const int& iStallTimeout) { m_iCurlStallTimeout = iStallTimeout; }
    inline void SetNoSignal(const bool& bNoSignal) { m_bNoSignal = bNoSignal; }
    inline void SetHTTPS(const bool& bEnableHTTPS) { m_bHTTPS = bEnableHTTPS; }
    inline void SetBufferSize(const long& lbufferSize) { m_lbufferSize = lbufferSize; }
@@ -137,6 +141,7 @@ public:
    }
    inline const std::string& GetProxy() const { return m_strProxy; }
    inline const int GetTimeout() const { return m_iCurlTimeout; }
+   inline const int GetStallTimeout() const { return m_iCurlStallTimeout; }
    inline const bool GetNoSignal() const { return m_bNoSignal; }
    inline const long GetBufferSize() const { return m_lbufferSize; }
    inline const std::string& GetURL()      const { return m_strURL; }
@@ -307,6 +312,7 @@ protected:
 
    CURL*         m_pCurlSession;
    int           m_iCurlTimeout;
+   int           m_iCurlStallTimeout;
 
    // Progress function
    ProgressFnCallback    m_fnProgressCallback;
