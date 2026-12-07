@@ -407,10 +407,9 @@ const bool CHTTPClient::GetText(const std::string &strURL,
  * @brief Downloads a remote file to a local file.
  *
  * The file is written directly to @p strLocalFile. A fresh download truncates
- * it and is removed if the transfer fails, so a failed download doesn't leave a
- * partial file behind. A resumed download (@p offset > 0) appends to the
- * existing file, which is kept as-is on failure so that the data downloaded by
- * previous attempts is not lost. If the destination must never be truncated,
+ * it, a resumed download (@p offset > 0) appends to it. If the transfer fails,
+ * the file is left as-is: the partial data can be resumed or removed by the
+ * caller, it is never deleted here. If the destination must never be truncated,
  * download to a temporary name and rename it once the call succeeded.
  *
  * @param [in] strLocalFile Complete path of the local file to download in UTF-8 format.
@@ -484,11 +483,8 @@ const bool CHTTPClient::DownloadFile(const std::string &strLocalFile,
 
    if (res != CURLE_OK || bHTTPError)
    {
-      /* Discard a fresh download: the file only holds a partial body. Keep a
-       * resumed one so the caller can retry from its previous offset. */
-      if (offset == 0)
-         remove(strLocalFile.c_str());
-
+      /* The local file is left as-is: the caller decides what to do with the
+       * partial data (keep it to resume, or remove it). */
       if (m_eSettingsFlags & ENABLE_LOG)
          m_oLog(StringFormat(LOG_ERROR_CURL_DOWNLOAD_FAILURE_FORMAT, strLocalFile.c_str(),
                              strURL.c_str(), res, curl_easy_strerror(res), lHTTPStatusCode));

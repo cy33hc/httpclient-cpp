@@ -69,9 +69,8 @@ HTTPClient.SetStallTimeout(10); // abort after 10s without any progress
 ```
 
 `DownloadFile` returns false on a transport failure or on an HTTP error status, and
-never stores an error page. A fresh download that fails is removed; when resuming
-(`offset > 0`), the data already downloaded is kept so the next attempt can continue
-from there.
+never stores an error page. The local file is not deleted on failure: the data
+downloaded so far is kept, so the next attempt can resume from its size.
 
 To upload a file via a POST Form :
 
