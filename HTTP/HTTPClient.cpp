@@ -470,7 +470,15 @@ const bool CHTTPClient::DownloadFile(const std::string &strLocalFile,
    curl_easy_setopt(m_pCurlSession, CURLOPT_WRITEDATA, &ofsOutput);
    curl_easy_setopt(m_pCurlSession, CURLOPT_FAILONERROR, 1L);
    if (offset > 0)
+   {
+#ifdef PSL1GHT
+      std::ostringstream rangeValue;
+      rangeValue << "Range: bytes=" << offset << "-";
+      AddHeader(rangeValue.str());
+#else
       AddHeader(std::string("Range: bytes=") + std::to_string(offset) + "-");
+#endif
+   }
 
    const CURLcode res = Perform();
 
