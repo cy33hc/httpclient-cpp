@@ -110,6 +110,7 @@ TEST(HTTPClient, TestSession)
    EXPECT_TRUE(HTTPClient.GetSSLCertFile().empty());
    EXPECT_TRUE(HTTPClient.GetSSLKeyFile().empty());
    EXPECT_TRUE(HTTPClient.GetSSLKeyPwd().empty());
+   EXPECT_TRUE(HTTPClient.GetCipherList().empty());
    
    EXPECT_FALSE(HTTPClient.GetNoSignal());
    EXPECT_FALSE(HTTPClient.GetHTTPS());
@@ -133,6 +134,7 @@ TEST(HTTPClient, TestSession)
    HTTPClient.SetSSLCertFile("file.cert");
    HTTPClient.SetSSLKeyFile("key.key");
    HTTPClient.SetSSLKeyPassword("passphrase");
+   HTTPClient.SetCipherList("TLS-ECDHE-ECDSA-WITH-CHACHA20-POLY1305-SHA256:TLS-ECDHE-RSA-WITH-AES-128-GCM-SHA256");
    HTTPClient.SetTimeout(10);
    HTTPClient.SetHTTPS(false);
    HTTPClient.SetNoSignal(true);
@@ -143,6 +145,7 @@ TEST(HTTPClient, TestSession)
    EXPECT_STREQ("file.cert", HTTPClient.GetSSLCertFile().c_str());
    EXPECT_STREQ("key.key", HTTPClient.GetSSLKeyFile().c_str());
    EXPECT_STREQ("passphrase", HTTPClient.GetSSLKeyPwd().c_str());
+   EXPECT_STREQ("TLS-ECDHE-ECDSA-WITH-CHACHA20-POLY1305-SHA256:TLS-ECDHE-RSA-WITH-AES-128-GCM-SHA256", HTTPClient.GetCipherList().c_str());
    EXPECT_EQ(10, HTTPClient.GetTimeout());
 
    HTTPClient.SetProgressFnCallback(reinterpret_cast<void*>(0xFFFF), &TestProgressCallback);

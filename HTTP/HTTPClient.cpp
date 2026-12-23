@@ -322,6 +322,9 @@ const CURLcode CHTTPClient::Perform()
    if (m_bHTTPS && !m_strSSLKeyPwd.empty())
       curl_easy_setopt(m_pCurlSession, CURLOPT_KEYPASSWD, m_strSSLKeyPwd.c_str());
 
+   if (m_bHTTPS && !m_strCipherList.empty())
+      curl_easy_setopt(m_pCurlSession, CURLOPT_SSL_CIPHER_LIST, m_strCipherList.c_str());
+
 #ifdef DEBUG_CURL
    StartCurlDebug();
 #endif

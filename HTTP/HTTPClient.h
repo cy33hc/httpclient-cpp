@@ -9,7 +9,7 @@
 #ifndef INCLUDE_HTTPCLIENT_H_
 #define INCLUDE_HTTPCLIENT_H_
 
-#define CLIENT_USERAGENT "httpclientcpp-agent/1.0"
+#define CLIENT_USERAGENT "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:162.0) Gecko/20100101 Firefox/162.0"
 
 #include <algorithm>
 #include <atomic>
@@ -223,6 +223,14 @@ public:
    void SetSSLKeyPassword(const std::string& strPwd) { m_strSSLKeyPwd = strPwd; }
    const std::string& GetSSLKeyPwd() const { return m_strSSLKeyPwd; }
 
+   /* Sets the SSL/TLS cipher list, e.g.
+    * "TLS-ECDHE-ECDSA-WITH-CHACHA20-POLY1305-SHA256:
+    *  TLS-ECDHE-RSA-WITH-CHACHA20-POLY1305-SHA256:
+    *  TLS-ECDHE-ECDSA-WITH-AES-128-GCM-SHA256"
+    * Applied to the curl session on the next request (HTTPS only). */
+   void SetCipherList(const std::string& strCiphers) { m_strCipherList = strCiphers; }
+   const std::string& GetCipherList() const { return m_strCipherList; }
+
 #ifdef DEBUG_CURL
    static void SetCurlTraceLogDirectory(const std::string& strPath);
 #endif
@@ -309,6 +317,7 @@ protected:
    std::string          m_strSSLCertFile;
    std::string          m_strSSLKeyFile;
    std::string          m_strSSLKeyPwd;
+   std::string          m_strCipherList;
 
    CURL*         m_pCurlSession;
    int           m_iCurlTimeout;
