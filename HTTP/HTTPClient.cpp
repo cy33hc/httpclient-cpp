@@ -230,12 +230,6 @@ const CURLcode CHTTPClient::Perform()
 
    curl_easy_setopt(m_pCurlSession, CURLOPT_URL, m_strURL.c_str());
 
-   if (!m_strUserAgent.empty())
-      AddHeader("User-Agent: " + m_strUserAgent);
-
-   if (!m_strReferer.empty())
-      AddHeader("Referer: " + m_strReferer);
-
    if (m_Cookies.size() > 0)
    {
         std::string cookie;
@@ -248,7 +242,7 @@ const CURLcode CHTTPClient::Perform()
             }
             ++it;
         }
-        AddHeader("Cookie:" + cookie);
+        curl_easy_setopt(m_pCurlSession, CURLOPT_COOKIE, cookie.c_str());
    }
 
    if (m_pHeaderlist != nullptr)
@@ -390,6 +384,14 @@ const bool CHTTPClient::GetText(const std::string &strURL,
    // Reset is mandatory to avoid bad surprises
    curl_easy_reset(m_pCurlSession);
 
+   // Each request starts with a clean header list; the session headers
+   // (user agent, referer, cookie) are re-applied via curl options in Perform().
+   if (m_pHeaderlist != nullptr)
+   {
+      curl_slist_free_all(m_pHeaderlist);
+      m_pHeaderlist = nullptr;
+   }
+
    UpdateURL(strURL);
 
    curl_easy_setopt(m_pCurlSession, CURLOPT_HTTPGET, 1L);
@@ -449,6 +451,14 @@ const bool CHTTPClient::DownloadFile(const std::string &strLocalFile,
    }
    // Reset is mandatory to avoid bad surprises
    curl_easy_reset(m_pCurlSession);
+
+   // Each request starts with a clean header list; the session headers
+   // (user agent, referer, cookie) are re-applied via curl options in Perform().
+   if (m_pHeaderlist != nullptr)
+   {
+      curl_slist_free_all(m_pHeaderlist);
+      m_pHeaderlist = nullptr;
+   }
 
    UpdateURL(strURL);
 
@@ -541,6 +551,14 @@ const bool CHTTPClient::DownloadFile(void *userData,
    // Reset is mandatory to avoid bad surprises
    curl_easy_reset(m_pCurlSession);
 
+   // Each request starts with a clean header list; the session headers
+   // (user agent, referer, cookie) are re-applied via curl options in Perform().
+   if (m_pHeaderlist != nullptr)
+   {
+      curl_slist_free_all(m_pHeaderlist);
+      m_pHeaderlist = nullptr;
+   }
+
    UpdateURL(strURL);
 
    curl_easy_setopt(m_pCurlSession, CURLOPT_HTTPGET, 1L);
@@ -575,6 +593,14 @@ const bool CHTTPClient::UploadFile(const std::string &strLocalFile,
    }
    // Reset is mandatory to avoid bad surprises
    curl_easy_reset(m_pCurlSession);
+
+   // Each request starts with a clean header list; the session headers
+   // (user agent, referer, cookie) are re-applied via curl options in Perform().
+   if (m_pHeaderlist != nullptr)
+   {
+      curl_slist_free_all(m_pHeaderlist);
+      m_pHeaderlist = nullptr;
+   }
 
    UpdateURL(strURL);
 
@@ -641,6 +667,14 @@ const bool CHTTPClient::DownloadFile(std::vector<unsigned char> &data, const std
 
    // Reset is mandatory to avoid bad surprises
    curl_easy_reset(m_pCurlSession);
+
+   // Each request starts with a clean header list; the session headers
+   // (user agent, referer, cookie) are re-applied via curl options in Perform().
+   if (m_pHeaderlist != nullptr)
+   {
+      curl_slist_free_all(m_pHeaderlist);
+      m_pHeaderlist = nullptr;
+   }
 
    UpdateURL(strURL);
 
@@ -785,6 +819,14 @@ inline const bool CHTTPClient::InitRestRequest(const std::string &strUrl,
    }
    // Reset is mandatory to avoid bad surprises
    curl_easy_reset(m_pCurlSession);
+
+   // Each request starts with a clean header list; the session headers
+   // (user agent, referer, cookie) are re-applied via curl options in Perform().
+   if (m_pHeaderlist != nullptr)
+   {
+      curl_slist_free_all(m_pHeaderlist);
+      m_pHeaderlist = nullptr;
+   }
 
    UpdateURL(strUrl);
 
