@@ -230,7 +230,11 @@ const CURLcode CHTTPClient::Perform()
 
    curl_easy_setopt(m_pCurlSession, CURLOPT_URL, m_strURL.c_str());
 
-   AddHeader("User-Agent: Mozilla/5.0 (X11; Linux x86_64; rv:132.0) Gecko/20100101 Firefox/132.0)");
+   if (!m_strUserAgent.empty())
+      AddHeader("User-Agent: " + m_strUserAgent);
+
+   if (!m_strReferer.empty())
+      AddHeader("Referer: " + m_strReferer);
 
    if (m_Cookies.size() > 0)
    {
@@ -250,7 +254,10 @@ const CURLcode CHTTPClient::Perform()
    if (m_pHeaderlist != nullptr)
       curl_easy_setopt(m_pCurlSession, CURLOPT_HTTPHEADER, m_pHeaderlist);
 
-   curl_easy_setopt(m_pCurlSession, CURLOPT_USERAGENT, CLIENT_USERAGENT);
+   curl_easy_setopt(m_pCurlSession, CURLOPT_USERAGENT,
+                    m_strUserAgent.empty() ? CLIENT_USERAGENT : m_strUserAgent.c_str());
+   if (!m_strReferer.empty())
+      curl_easy_setopt(m_pCurlSession, CURLOPT_REFERER, m_strReferer.c_str());
    curl_easy_setopt(m_pCurlSession, CURLOPT_AUTOREFERER, 1L);
    curl_easy_setopt(m_pCurlSession, CURLOPT_FOLLOWLOCATION, 1L);
    curl_easy_setopt(m_pCurlSession, CURLOPT_UNRESTRICTED_AUTH, 1L);

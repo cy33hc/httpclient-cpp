@@ -122,14 +122,15 @@ public:
    /*inline*/ void SetSocketOptFnCallback(const SocketOptFnCallback& fnCallback);
    /*inline*/ void SetProxy(const std::string& strProxy);
    inline void SetTimeout(const int& iTimeout) { m_iCurlTimeout = iTimeout; }
-   /* Aborts a transfer that receives (almost) no data for that many seconds,
-   * e.g. when the server disappears without closing the connection.
-   * 0 disables the detection. */
    inline void SetStallTimeout(const int& iStallTimeout) { m_iCurlStallTimeout = iStallTimeout; }
    inline void SetNoSignal(const bool& bNoSignal) { m_bNoSignal = bNoSignal; }
    inline void SetHTTPS(const bool& bEnableHTTPS) { m_bHTTPS = bEnableHTTPS; }
    inline void SetBufferSize(const long& lbufferSize) { m_lbufferSize = lbufferSize; }
    inline void SetBasicAuth(const std::string& sUsername, const std::string& sPassword) { m_Username = sUsername; m_Password = sPassword;}
+   inline void SetReferer(const std::string& strReferer) { m_strReferer = strReferer; }
+   inline const std::string& GetReferer() const { return m_strReferer; }
+   inline void SetUserAgent(const std::string& strUserAgent) { m_strUserAgent = strUserAgent; }
+   inline const std::string& GetUserAgent() const { return m_strUserAgent; }
    inline auto GetProgressFnCallback() const
    {
       return m_fnProgressCallback.target<int(*)(void*, double, double, double, double)>();
@@ -299,6 +300,10 @@ protected:
 
    std::string          m_strURL;
    std::string          m_strProxy;
+
+   // Request headers (Referer / User-Agent)
+   std::string          m_strReferer;
+   std::string          m_strUserAgent;
 
    bool                 m_bNoSignal;
    bool                 m_bHTTPS;
