@@ -15,8 +15,11 @@ add_library(httpclient STATIC ${source_files})
 if(VITA)
    # VitaSDK expects non-PIC/non-PIE code; keep the library free of GOT/PLT indirection.
    target_compile_options(httpclient PRIVATE -fno-pic -fno-pie)
-   install(FILES HTTPClient.h CurlHandle.h DESTINATION include/httpclient)
 endif()
+
+# Install the public headers to <INSTALL_PREFIX>/include/httpclient
+file(GLOB header_files ${CMAKE_CURRENT_SOURCE_DIR}/*.h)
+install(FILES ${header_files} DESTINATION include/httpclient)
 
 install(TARGETS httpclient)
 
